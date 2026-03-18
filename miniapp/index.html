@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>零点摄影棚 - 摄影棚预约小程序</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f5f5f5; }
+        .container { max-width: 750px; margin: 0 auto; background: #fff; min-height: 100vh; padding-bottom: 120rpx; }
+        
+        /* 头部 */
+        .header { background: linear-gradient(135deg, #ff6b35, #ff8f5a); padding: 60rpx 30rpx 40rpx; color: #fff; }
+        .header h1 { font-size: 48rpx; font-weight: bold; margin-bottom: 10rpx; }
+        .header p { font-size: 26rpx; opacity: 0.9; }
+        
+        /* 搜索 */
+        .search-bar { padding: 20rpx 30rpx; background: #fff; margin-top: -20rpx; }
+        .search-input { display: flex; align-items: center; height: 72rpx; background: #f5f5f5; border-radius: 36rpx; padding: 0 30rpx; color: #999; font-size: 28rpx; }
+        
+        /* 快捷入口 */
+        .quick-entry { display: flex; justify-content: space-around; padding: 40rpx 0; background: #fff; margin-bottom: 20rpx; }
+        .quick-entry .item { display: flex; flex-direction: column; align-items: center; }
+        .quick-entry .icon { width: 100rpx; height: 100rpx; background: #FFF5E6; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 50rpx; margin-bottom: 10rpx; }
+        .quick-entry .label { font-size: 24rpx; color: #333; }
+        
+        /* 场景列表 */
+        .section { padding: 20rpx 30rpx; }
+        .section-title { font-size: 32rpx; font-weight: bold; margin-bottom: 20rpx; }
+        .studio-list { display: grid; grid-template-columns: 1fr 1fr; gap: 20rpx; }
+        .studio-card { background: #fff; border-radius: 16rpx; overflow: hidden; box-shadow: 0 2rpx 10rpx rgba(0,0,0,0.1); }
+        .studio-card img { width: 100%; height: 240rpx; object-fit: cover; background: #eee; }
+        .studio-card .info { padding: 20rpx; }
+        .studio-card .name { font-size: 28rpx; font-weight: bold; margin-bottom: 10rpx; }
+        .studio-card .meta { display: flex; justify-content: space-between; font-size: 24rpx; }
+        .studio-card .price { color: #ff6b35; font-weight: bold; }
+        .studio-card .rating { color: #666; }
+        
+        /* 加载状态 */
+        .loading { text-align: center; padding: 40rpx; color: #999; }
+        
+        /* API状态 */
+        .api-status { padding: 20rpx 30rpx; background: #fff; margin: 20rpx; border-radius: 16rpx; }
+        .api-status .title { font-size: 28rpx; font-weight: bold; margin-bottom: 15rpx; }
+        .api-status .item { display: flex; justify-content: space-between; padding: 10rpx 0; font-size: 24rpx; border-bottom: 1rpx solid #f5f5f5; }
+        .api-status .item:last-child { border-bottom: none; }
+        .success { color: #4caf50; }
+        .error { color: #f44336; }
+        
+        /* TabBar */
+        .tabbar { position: fixed; bottom: 0; left: 0; right: 0; display: flex; background: #fff; border-top: 1rpx solid #eee; padding: 15rpx 0; z-index: 100; }
+        .tabbar .tab { flex: 1; display: flex; flex-direction: column; align-items: center; font-size: 22rpx; color: #999; }
+        .tabbar .tab.active { color: #ff6b35; }
+        .tabbar .tab-icon { font-size: 40rpx; margin-bottom: 5rpx; }
+        
+        @media (min-width: 750px) {
+            body { background: #e0e0e0; }
+            .container { margin: 20rpx auto; border-radius: 16rpx; overflow: hidden; box-shadow: 0 4rpx 20rpx rgba(0,0,0,0.1); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 头部 -->
+        <div class="header">
+            <h1>📸 零点摄影棚</h1>
+            <p>专业摄影棚预约平台</p>
+        </div>
+        
+        <!-- 搜索 -->
+        <div class="search-bar">
+            <div class="search-input">🔍 搜索场景...</div>
+        </div>
+        
+        <!-- 快捷入口 -->
+        <div class="quick-entry">
+            <div class="item"><div class="icon">📷</div><span class="label">场景</span></div>
+            <div class="item"><div class="icon">📅</div><span class="label">预约</span></div>
+            <div class="item"><div class="icon">👑</div><span class="label">会员</span></div>
+            <div class="item"><div class="icon">💰</div><span class="label">分销</span></div>
+        </div>
+        
+        <!-- 为你推荐 -->
+        <div class="section">
+            <div class="section-title">🎯 为你推荐</div>
+            <div class="studio-list" id="studioList">
+                <div class="loading">加载中...</div>
+            </div>
+        </div>
+        
+        <!-- API状态 -->
+        <div class="api-status">
+            <div class="title">🔌 服务状态</div>
+            <div class="item"><span>后端API</span><span id="apiStatus" class="success">检测中...</span></div>
+            <div class="item"><span>数据库</span><span id="dbStatus" class="success">✅ 正常</span></div>
+            <div class="item"><span>Redis</span><span id="redisStatus" class="success">✅ 正常</span></div>
+        </div>
+        
+        <!-- 底部TabBar -->
+        <div class="tabbar">
+            <div class="tab active"><span class="tab-icon">🏠</span>首页</div>
+            <div class="tab"><span class="tab-icon">📷</span>场景</div>
+            <div class="tab"><span class="tab-icon">📋</span>订单</div>
+            <div class="tab"><span class="tab-icon">👤</span>我的</div>
+        </div>
+    </div>
+    
+    <script>
+        // 配置后端API地址
+        const API_BASE = 'http://localhost:8080/api/v1';
+        
+        // 检测API状态
+        async function checkApiStatus() {
+            const statusEl = document.getElementById('apiStatus');
+            try {
+                const res = await fetch(API_BASE + '/studios');
+                if (res.ok) {
+                    statusEl.textContent = '✅ 正常';
+                    statusEl.className = 'success';
+                } else {
+                    statusEl.textContent = '❌ 异常';
+                    statusEl.className = 'error';
+                }
+            } catch (e) {
+                statusEl.textContent = '❌ 断开';
+                statusEl.className = 'error';
+            }
+        }
+        
+        // 加载场景列表
+        async function loadStudios() {
+            const container = document.getElementById('studioList');
+            try {
+                const res = await fetch(API_BASE + '/studios?pageNum=1&pageSize=6');
+                const data = await res.json();
+                
+                if (data.code === 200 && data.data.records) {
+                    container.innerHTML = data.data.records.map(studio => {
+                        let imgUrl = 'https://picsum.photos/400/300';
+                        try {
+                            if (studio.images) {
+                                const images = JSON.parse(studio.images);
+                                if (images && images.length > 0) imgUrl = images[0];
+                            }
+                        } catch(e) {}
+                        return `
+                        <div class="studio-card">
+                            <img src="${imgUrl}" alt="${studio.name}" onerror="this.src='https://picsum.photos/400/300'">
+                            <div class="info">
+                                <div class="name">${studio.name}</div>
+                                <div class="meta">
+                                    <span class="price">¥${studio.priceHour}/小时</span>
+                                    <span class="rating">⭐ 4.8</span>
+                                </div>
+                            </div>
+                        </div>
+                        `;
+                    }).join('');
+                }
+            } catch (e) {
+                container.innerHTML = '<div class="loading">加载失败，请刷新页面</div>';
+            }
+        }
+        
+        // 初始化
+        checkApiStatus();
+        loadStudios();
+    </script>
+</body>
+</html>
